@@ -101,7 +101,7 @@ function row(id,keys,labels){
  el(id).append(div)
 }
 row('arm','123',['Left','Right','Both'])
-row('sizeKeys','456',['3 mm','15 mm','50 mm'])
+row('sizeKeys','456',['…','…','…'])
 row('frame','m',['World'])
 row('move','ad',['← +Y','−Y →'])
 row('move','sw',['↓ −X','+X ↑'])
@@ -186,7 +186,9 @@ function draw(s){
  buttons.get('m').lastChild.textContent=s.local?'Wrist':'World'
  const labels=s.local?['+Y','−Y','−X','+X','−Z','+Z']:['← +Y','−Y →','↓ −X','+X ↑','−Z Down','+Z Up']
  Array.from('adswqe').forEach((k,i)=>buttons.get(k).lastChild.textContent=labels[i])
- const [deg,pct]=({4:[2,5],5:[5,15],6:[15,30]})[s.step]
+ for(const [key,[mm]] of Object.entries(s.steps))buttons.get(key).lastChild.textContent=mm+' mm'
+ const [,deg,delta]=s.steps[s.step]
+ const pct=Math.round(delta*100)
  el('size').textContent=deg+'° rotation · '+pct+'% curl'
  el('rot').textContent=(s.local?'Wrist':'World')+' axes · '+deg+'°'
  el('finger').textContent=names[s.digit]+' · '+(pct/100)+' rad'
@@ -227,10 +229,9 @@ async function stream(){
   }
  }
 }
-const demo='6wwwaaa5dd6u9qqqqqqqqq  xx  eee  '
 el('demo').onclick=async()=>{
  if(!state||running)return
- if(!state.playing&&(state.outcome||!demo.startsWith(state.keys)||state.keys===demo)){
+ if(!state.playing&&(state.outcome||!state.demo.startsWith(state.keys)||state.keys===state.demo)){
   if(!confirm('Reset and play the seed 0 lift sequence?'))return
   await send('RESET')
  }

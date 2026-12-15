@@ -31,7 +31,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Setup fetches a pinned [Dex
 
 1. Start with **9 · Dual · Assembly** and seed 0. Press **Shift+R** and confirm to start a fresh episode.
 2. Press **H** for fingertip views, then **Shift+D** to run the lift demo. Press **Shift+D** again to stop the sequence. Physics continues.
-3. Press **4** for fine control. Tap **E** to lift 3 mm. Watch the right fingertips and the overhead view. Use **P** to undo the last physical command.
+3. Press **4** for fine control. Tap **E** to lift 10 mm. Watch the right fingertips and the overhead view. Use **P** to undo the last physical command.
 4. Click **Save trace** before switching tasks. To try the same exercise with an agent, use the [SkyDive prompt](Skydive.md).
 
 <details>
@@ -63,7 +63,7 @@ Focus the page and tap a key once per command. Holding it down does not repeat t
 | --- | --- |
 | `[` / `]` | Previous / next task. Switching clears the trace and undo history. |
 | `1` / `2` / `3` | Left / right / both hands. Single-arm tasks use the right hand. |
-| `4` / `5` / `6` | Fine / medium / coarse. Translation 3 / 15 / 50 mm, rotation 2 / 5 / 15°, curl 5 / 15 / 30 percentage points. |
+| `4` / `5` / `6` | Fine / medium / coarse. Translation 10 / 30 / 100 mm, rotation 5 / 15 / 30°, curl 10 / 30 / 50 percentage points, finger trim 0.1 / 0.3 / 0.5 rad. |
 | `W S A D` / `Q E` | Up, down, left, right in the overhead view / lower, raise in world coordinates. |
 | `J L` / `K I` / `U O` | Negative / positive roll, pitch and yaw about the wrist. |
 | `M` | Toggle world and wrist coordinates for translation and rotation. |

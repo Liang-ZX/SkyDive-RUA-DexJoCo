@@ -48,6 +48,22 @@ class ControlTest(unittest.TestCase):
         self.assertEqual(s.keys, '371n')
         self.assertEqual(s.ticks, 12)
 
+    def test_step_sizes(self):
+        for key, mm, deg, delta in [('4', 10, 5, .1), ('5', 30, 15, .3), ('6', 100, 30, .5)]:
+            with self.subTest(key=key):
+                self.s.reset()
+                hand = self.s.hands['right']
+                start = hand.pos.copy()
+                rot = hand.rot
+                for command in key + 'wox':
+                    self.s.press(command)
+                np.testing.assert_allclose(hand.pos - start, [mm/1000, 0, 0])
+                self.assertAlmostEqual(np.rad2deg((hand.rot * rot.inv()).magnitude()), deg)
+                self.assertAlmostEqual(hand.amount, delta)
+                self.s.press('y')
+                self.s.press('g')
+                self.assertAlmostEqual(hand.q[0, 1], delta)
+
     def test_wrist_frame(self):
         s = self.s
         hand = s.hands['right']
@@ -61,8 +77,11 @@ class ControlTest(unittest.TestCase):
         peg = self.s.env.data.body('industreal_round_peg_8mm')
         start = peg.xpos[2]
         self.s.demo_until = 0
-        for _ in range(469):
+        for _ in range(1000):
             self.s.tick()
+            if self.s.demo_until is None:
+                break
+        self.assertIsNone(self.s.demo_until)
         self.assertEqual(self.s.keys, DEMO)
         self.assertGreater(peg.xpos[2] - start, .14)
         self.assertGreaterEqual(sum(self.s.status()['hands']['right']['touch']), 2)

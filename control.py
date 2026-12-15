@@ -13,7 +13,8 @@ VISUAL_FIELDS = ("geom_matid", "geom_rgba", "geom_size", "geom_pos", "geom_quat"
                  "mat_rgba", "body_pos", "body_quat", "site_rgba")
 SIDES = ("left", "right")
 FINGERS = ("ff", "mf", "rf", "th")
-STEPS = {"4": (3, 2, .05), "5": (15, 5, .15), "6": (50, 15, .3)}
+# Translation (mm), rotation (degrees), curl fraction / finger trim (rad).
+STEPS = {"4": (10, 5, .10), "5": (30, 15, .30), "6": (100, 30, .50)}
 # World XY aligned to the overhead image. Rotation pairs are negative/positive.
 MOVE = ("sw", "da", "qe")
 TURN = ("jl", "ki", "uo")
@@ -86,7 +87,7 @@ class Hand:
         self.q = np.clip(self.q, limits[:,:,0], limits[:,:,1])
 
 
-DEMO = "6wwwaaa5dd6u9qqqqqqqqq  xx  eee  "
+DEMO = "5wwwwwaaaau9" + "q" * 15 + "  xx  eeeee  "
 
 
 class Session:
@@ -209,6 +210,6 @@ class Session:
                 mode=hand.mode, amount=round(hand.amount*100),
                 curl=np.clip(np.rint(angles[:,1:].mean(axis=1)*70),0,100).astype(int).tolist(),
                 touch=[(f,side) in touches for f in FINGERS])
-        return dict(task=self.task, dual=self.dual, hands=hands, step=self.step, active=self.active, digit=self.digit,
+        return dict(task=self.task, dual=self.dual, hands=hands, step=self.step, steps=STEPS, demo=DEMO, active=self.active, digit=self.digit,
                     local=self.local, ticks=self.ticks, success=self.success, outcome=self.outcome,
                     playing=self.demo_until is not None, keys=self.keys, seed=self.seed)

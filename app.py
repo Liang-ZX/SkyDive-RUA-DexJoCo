@@ -14,7 +14,7 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from control import KEYS, Session, DEMO, VISUAL_FIELDS
+from control import KEYS, Session, DEMO, STEPS, VISUAL_FIELDS
 from tasks import TASKS, DEFAULT
 import traceback
 
@@ -237,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/trace":
             with self.server.live.changed:
                 s = self.server.live.session
-                data = dict(task=s.task, seed=s.seed, keys=s.keys, ticks=s.ticks,
+                data = dict(task=s.task, seed=s.seed, steps=STEPS, keys=s.keys, ticks=s.ticks,
                             success=s.success, outcome=s.outcome, key_ticks=list(s.timeline), dt=s.control_dt)
             self.reply(json.dumps(data).encode(), "application/json")
         elif self.path == "/state" or self.path.startswith("/state?after="):
