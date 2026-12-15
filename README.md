@@ -1,4 +1,6 @@
-# SkyDive-RUA-DexJoCo
+# From CUA to RUA: SkyDive × DexJoCo
+
+> Can a computer-use agent control dexterous robotic hands in real time?
 
 **English** · [简体中文](README.zh-CN.md) · [SkyDive prompts](Skydive.md) · [Task gallery](#task-gallery)
 
