@@ -1,0 +1,13 @@
+.venv/
+.checks/
+__pycache__/
+MUJOCO_LOG.TXT
+.python/
+DexJoCo/
+.venv312/
+README.local.md
+DexRUA.local.command
+.env
+.env.*
+.DS_Store
+.pytest_cache/
