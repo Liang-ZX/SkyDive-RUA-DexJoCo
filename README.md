@@ -34,7 +34,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Setup fetches a pinned [Dex
 1. Start with **9 · Dual · Assembly** and seed 0. Press **Shift+R** and confirm to start a fresh episode.
 2. Press **H** for fingertip views, then **Shift+D** to run the lift demo. Press **Shift+D** again to stop the sequence. Physics continues.
 3. Press **4** for fine control. Tap **E** to lift 10 mm. Watch the right fingertips and the overhead view. Use **P** to undo the last physical command.
-4. Click **Save trace** before switching tasks. To try the same exercise with an agent, use the [SkyDive prompt](Skydive.md).
+4. Click **Save trace** before switching tasks. To try the same exercise with an agent, use the [lift exercise](Skydive.md#practice). For the full goal, use the [assembly prompt](Skydive.md#task-9).
 
 <details>
 <summary><strong>Remote Linux host and local browser</strong></summary>
@@ -57,6 +57,12 @@ bash DexRUA.command my-ssh-alias
 
 </details>
 
+## Record a run locally
+
+Click **Record** beside **Save trace**, or press **Shift+V**. A red stop button shows the elapsed time. Click it or press **Shift+V** again to download the silent video to your browser’s download folder. Use **Download again** if the first download was blocked.
+
+The video includes the camera views, control panel, hand status and key history. It excludes other windows, browser chrome and the desktop. Encoding happens in the browser, with MP4 preferred and WebM as a fallback. Keep the tab visible and stop recording before reloading or closing it. Long recordings use browser memory. For a JSON action log, use **Save trace** separately.
+
 ## Controls
 
 Focus the page and tap a key once per command. Holding it down does not repeat the action. The buttons show matching shortcuts.
@@ -65,7 +71,7 @@ Focus the page and tap a key once per command. Holding it down does not repeat t
 | --- | --- |
 | `[` / `]` | Previous / next task. Switching clears the trace and undo history. |
 | `1` / `2` / `3` | Left / right / both hands. Single-arm tasks use the right hand. |
-| `4` / `5` / `6` | Fine / medium / coarse. Translation 10 / 30 / 100 mm, rotation 5 / 15 / 30°, curl 10 / 30 / 50 percentage points, finger trim 0.1 / 0.3 / 0.5 rad. |
+| `4` / `5` / `6` | Fine / medium / coarse. Translation 10 / 30 / 100 mm, rotation 5 / 15 / 30°, curl 5 / 20 / 50 percentage points, finger trim 0.1 / 0.3 / 0.5 rad. |
 | `W S A D` / `Q E` | Up, down, left, right in the overhead view / lower, raise in world coordinates. |
 | `J L` / `K I` / `U O` | Negative / positive roll, pitch and yaw about the wrist. |
 | `M` | Toggle world and wrist coordinates for translation and rotation. |
@@ -100,7 +106,7 @@ Select a task from the menu or start one directly with `./run.sh --task click_mo
 ## Timing, traces and evaluation
 
 - **Timing.** The control loop targets 50 Hz. The displayed FPS measures browser updates. Rendering and network latency affect how quickly the agent sees a change. Use `./run.sh --fast` to simplify the display meshes only. The default keeps the original meshes.
-- **Episodes.** The clock starts when the scene loads, even before a browser connects. The app records the first success, failure or timeout and continues simulating. If you see **Time limit**, reset before a scored attempt.
+- **Episodes.** All 11 tasks run without a step or time limit. The clock shows elapsed simulation time. Required contacts and hold durations still apply. If a task rule triggers **Failed**, press **Shift+R** to retry. Only **Success** confirms completion.
 - **Traces.** Save trace downloads JSON containing the task, seed, key sequence, simulation ticks for each key, control interval and outcome. Undo rewinds the current trace. A space is a valid key.
 - **Scope.** This is an independent browser interface. The controller uses the upstream Gymnasium environments in headless mode. The app adds camera views and undo. The in-scene camera screen in Photograph stays inactive in this mode. The scripted lift demonstrates a partial task. No end-to-end SkyDive success rate or benchmark score is claimed.
 

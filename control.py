@@ -13,8 +13,8 @@ VISUAL_FIELDS = ("geom_matid", "geom_rgba", "geom_size", "geom_pos", "geom_quat"
                  "mat_rgba", "body_pos", "body_quat", "site_rgba")
 SIDES = ("left", "right")
 FINGERS = ("ff", "mf", "rf", "th")
-# Translation (mm), rotation (degrees), curl fraction / finger trim (rad).
-STEPS = {"4": (10, 5, .10), "5": (30, 15, .30), "6": (100, 30, .50)}
+# Translation (mm), rotation (degrees), curl fraction, finger trim (rad).
+STEPS = {"4": (10, 5, .05, .10), "5": (30, 15, .20, .30), "6": (100, 30, .50, .50)}
 # World XY aligned to the overhead image. Rotation pairs are negative/positive.
 MOVE = ("sw", "da", "qe")
 TURN = ("jl", "ki", "uo")
@@ -55,7 +55,7 @@ class Hand:
         return np.r_[self.pos, np.roll(self.rot.as_quat(), 1), joints]
 
     def adjust(self, key, step, digit, local):
-        mm, deg, delta = STEPS[step]
+        mm, deg, curl, trim = STEPS[step]
         for axis, pair in enumerate(MOVE + TURN):
             if key in pair:
                 vec = np.eye(3)[axis % 3] * (1 if key == pair[1] else -1)
@@ -71,15 +71,15 @@ class Hand:
             self.amount = .35
             self.q = OPEN + self.amount * (POSES[key] - OPEN)
         elif key in "zx":
-            new = float(np.clip(self.amount + (delta if key == "x" else -delta), 0, 1))
+            new = float(np.clip(self.amount + (curl if key == "x" else -curl), 0, 1))
             self.q += (new - self.amount) * (POSES[self.mode] - OPEN)
             self.amount = new
             if new == 0:
                 self.q = OPEN.copy()
         elif key in "fg":
-            self.q[digit,1:] += (delta if key == "g" else -delta) * np.array([1,1,.75])
+            self.q[digit,1:] += (trim if key == "g" else -trim) * np.array([1,1,.75])
         elif key in "rt":
-            self.q[digit,0] += delta if key == "t" else -delta
+            self.q[digit,0] += trim if key == "t" else -trim
         elif key == "y":
             self.q = OPEN.copy()
             self.amount = 0.
@@ -87,7 +87,7 @@ class Hand:
         self.q = np.clip(self.q, limits[:,:,0], limits[:,:,1])
 
 
-DEMO = "5wwwwwaaaau9" + "q" * 15 + "  xx  eeeee  "
+DEMO = "5wwwwwaaaau96qqq5qqqqq  xxx  5eeeee  "
 
 
 class Session:
@@ -132,11 +132,18 @@ class Session:
             key = DEMO[len(self.keys)]
             self.press(key)
             self.demo_until += 30 if key == " " else 0 if key in "123456cvbnm" else 12
-        _, _, terminated, truncated, info = self.env.step(self.actions)
+        # In the pinned DexJoCo release step_count only drives the episode
+        # deadline. iPad latches a failure inside update(), so ignoring the
+        # returned truncation alone would still lock it out. Keep the session
+        # clock and all contact, progress and animation counters independent.
+        machine = self.env.state_machine
+        if machine.step_count + 1 >= self.env._max_episode_steps:
+            machine.step_count = 0
+        _, _, terminated, _, info = self.env.step(self.actions)
         self.ticks += 1
-        if self.outcome is None and (terminated or truncated or info["is_success"]):
+        if self.outcome is None and (terminated or info["is_success"]):
             self.success = bool(info["is_success"])
-            self.outcome = ("success" if self.success else "timeout" if truncated else "failed")
+            self.outcome = "success" if self.success else "failed"
 
     def save(self):
         e = self.env

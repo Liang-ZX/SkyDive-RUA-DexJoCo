@@ -64,6 +64,11 @@ button:disabled{opacity:.4;cursor:default}
 #hands.single{grid-template-columns:1fr}
 @media(max-width:1130px){#goal{display:none}}
 @media(max-width:780px){header{flex-wrap:wrap;height:auto;padding:8px}#task{max-width:175px}}
+#record:before{content:"";background:#ff7379;width:9px;height:9px;border-radius:50%}
+#record.recording{background:#49232d;color:#ffe0e4;border-color:#ec697b;font-variant-numeric:tabular-nums}
+#record.recording:before{border-radius:1px}
+#saveVideo{color:var(--mint);white-space:nowrap;font:12px Arial,sans-serif}
+@media(max-width:600px){footer{flex-wrap:wrap;gap:5px}#log{display:none}}
 </style>
 <header>
 <svg width="27" height="29" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 16V6m6 9V3m6 13V7M4 14l3 9q2 5 8 5t8-5l4-9M12 20h6"/></svg>
@@ -74,7 +79,7 @@ button:disabled{opacity:.4;cursor:default}
 <article>
 <div id="views"></div>
 <div id="hands"></div>
-<footer><button id="camera"><kbd>H</kbd> Fingertips</button><span id="log"></span><button id="export">Save trace</button></footer>
+<footer><button id="camera"><kbd>H</kbd> Fingertips</button><span id="log"></span><a id="saveVideo" hidden>Download again</a><button id="record" title="Record app with controls (Shift + V)" aria-pressed="false">Record</button><button id="export">Save trace</button></footer>
 </article>
 <aside>
 <div class="group"><div class="line">Arm <small>Allegro · 16 joints</small></div><div id="arm"></div></div>
@@ -187,11 +192,11 @@ function draw(s){
  const labels=s.local?['+Y','−Y','−X','+X','−Z','+Z']:['← +Y','−Y →','↓ −X','+X ↑','−Z Down','+Z Up']
  Array.from('adswqe').forEach((k,i)=>buttons.get(k).lastChild.textContent=labels[i])
  for(const [key,[mm]] of Object.entries(s.steps))buttons.get(key).lastChild.textContent=mm+' mm'
- const [,deg,delta]=s.steps[s.step]
+ const [,deg,delta,trim]=s.steps[s.step]
  const pct=Math.round(delta*100)
  el('size').textContent=deg+'° rotation · '+pct+'% curl'
  el('rot').textContent=(s.local?'Wrist':'World')+' axes · '+deg+'°'
- el('finger').textContent=names[s.digit]+' · '+(pct/100)+' rad'
+ el('finger').textContent=names[s.digit]+' · '+(trim??delta)+' rad'
  el('ticks').textContent=(s.ticks*.02).toFixed(1)+' s'
  el('hands').innerHTML=Object.entries(s.hands).map(([side,h])=>
   '<section class="'+(chosen.includes(h)?'on':'')+'"><h3>'+side.toUpperCase()+
@@ -203,7 +208,7 @@ function draw(s){
 let fps=0, count=0, since=performance.now()
 function ready(){
  el('status').className=state.outcome&&!state.success?'busy':''
- const label=({success:'✓ Success',timeout:'Time limit',failed:'Failed'})[state.outcome]||'● Live'
+ const label=({success:'✓ Success',failed:'Failed'})[state.outcome]||'● Live'
  el('status').textContent=label+(fps?' · '+fps+' fps':'')
 }
 async function stream(){
@@ -259,7 +264,121 @@ async function send(key){
  }catch(e){offline()}finally{running=false}
 }
 function offline(){state=null;queue='';el('status').textContent='Reconnecting…'}
+// Draw the app alone. All camera images are inline JPEGs from the live stream.
+const recordButton=el('record'),saveVideo=el('saveVideo')
+let recording=null
+async function paintRecordingFrame(ctx){
+ const width=document.documentElement.clientWidth
+ const height=Math.max(innerHeight,document.body.scrollHeight)
+ const root=document.createElement('div')
+ root.style.cssText='background:#0c1015;color:#eef3f8;font:14px Arial,sans-serif;width:100%;height:100%'
+ for(const selector of ['style','header','main']){
+  root.append(document.querySelector(selector).cloneNode(true))
+ }
+ // The selected property does not survive XML serialization.
+ const menu=root.querySelector('#task')
+ menu.options[taskMenu.selectedIndex].setAttribute('selected','')
+ root.querySelector('#record').remove()
+ root.querySelector('#saveVideo').remove()
+ const markup=new XMLSerializer().serializeToString(root)
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'">'+
+  '<foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>'
+ const frame=new Image()
+ frame.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+ await frame.decode()
+ const canvas=ctx.canvas
+ const scale=Math.min(canvas.width/width,canvas.height/height)
+ ctx.fillStyle='#0c1015'
+ ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.drawImage(frame,(canvas.width-width*scale)/2,(canvas.height-height*scale)/2,width*scale,height*scale)
+}
+
+function resetRecordButton(){
+ recording=null
+ recordButton.disabled=false
+ recordButton.classList.remove('recording')
+ recordButton.textContent='Record'
+ recordButton.setAttribute('aria-pressed','false')
+}
+function stopRecording(){
+ const rec=recording
+ clearInterval(rec.timer)
+ recordButton.disabled=true
+ recordButton.textContent='Saving…'
+ if(rec.encoder.state!=='inactive')rec.encoder.stop()
+}
+async function startRecording(){
+ if(!state||switching)return
+ recordButton.disabled=true
+ let stream
+ try{
+  const canvas=document.createElement('canvas')
+  const w=document.documentElement.clientWidth,h=Math.max(innerHeight,document.body.scrollHeight)
+  const scale=Math.min(1,1920/w,1080/h)
+  canvas.width=Math.ceil(w*scale/2)*2
+  canvas.height=Math.ceil(h*scale/2)*2
+  const ctx=canvas.getContext('2d',{alpha:false})
+  await paintRecordingFrame(ctx)
+  stream=canvas.captureStream(15)
+  const mimeType=['video/mp4;codecs=avc1.42002A','video/webm;codecs=vp8','video/webm','video/mp4']
+   .find(type=>MediaRecorder.isTypeSupported(type))
+  if(!mimeType)throw Error('No supported encoder')
+  const encoder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:5000000})
+  const chunks=[],started=performance.now()
+  const name='dex-rua-'+state.task+'-'+new Date().toISOString().replace(/[:.]/g,'-')
+  const rec={encoder,timer:null}
+  encoder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  encoder.onerror=()=>{rec.failed=true}
+  encoder.onstop=()=>{
+   clearInterval(rec.timer)
+   stream.getTracks().forEach(track=>track.stop())
+   resetRecordButton()
+   if(chunks.length){
+    const type=chunks[0].type||mimeType
+    if(saveVideo.href)URL.revokeObjectURL(saveVideo.href)
+    saveVideo.href=URL.createObjectURL(new Blob(chunks,{type}))
+    saveVideo.download=name+(type.startsWith('video/mp4')?'.mp4':'.webm')
+    saveVideo.hidden=false
+    saveVideo.click()
+   }
+   if(!chunks.length||rec.failed)alert('Recording interrupted. Check the downloaded clip or retry in Chrome.')
+  }
+  encoder.start(1000)
+  recording=rec
+  saveVideo.hidden=true
+  recordButton.disabled=false
+  recordButton.classList.add('recording')
+  recordButton.setAttribute('aria-pressed','true')
+  recordButton.textContent='Stop 00:00'
+  let painting=false
+  rec.timer=setInterval(async()=>{
+   if(painting)return
+   painting=true
+   const seconds=Math.floor((performance.now()-started)/1000)
+   recordButton.textContent='Stop '+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
+   try{await paintRecordingFrame(ctx)}
+   catch(error){
+    console.error(error)
+    if(recording===rec){rec.failed=true;stopRecording()}
+   }finally{painting=false}
+  },80)
+ }catch(error){
+  console.error(error)
+  stream?.getTracks().forEach(track=>track.stop())
+  resetRecordButton()
+  alert('Could not start recording. Try a current desktop version of Chrome or Edge.')
+ }
+}
+recordButton.onclick=()=>recording?stopRecording():startRecording()
+window.addEventListener('beforeunload',event=>{
+ if(recording){event.preventDefault();event.returnValue=''}
+})
 document.addEventListener('keydown',e=>{
+ if(e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.toLowerCase()==='v'){
+  e.preventDefault()
+  if(!e.repeat)recordButton.click()
+  return
+ }
  if(e.ctrlKey||e.altKey||e.metaKey||switching||e.target===taskMenu)return
  if(e.key==='['||e.key===']'){
   e.preventDefault()
